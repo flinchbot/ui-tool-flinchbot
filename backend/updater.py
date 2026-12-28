@@ -44,7 +44,8 @@ DEFAULT_REPO = "flinchbot/ui-tool-flinchbot"
 DEFAULT_BRANCH = "main"
 API = os.environ.get("FB_UPDATE_API", "https://api.github.com")
 RESTART_CODE = 75                     # the launchers start again on this exit code
-CHECK_EVERY = 24 * 3600
+CHECK_EVERY = 3600                    # two small requests; GitHub allows 60 an hour without a token
+RETRY_AFTER = 600                     # after a check that failed (offline, GitHub down)
 KEEP_BACKUPS = 3
 MAX_ZIP = 100_000_000
 MAX_UNPACKED = 300_000_000
@@ -270,12 +271,12 @@ def set_auto(base_dir, on):
 
 
 def status(current, base_dir, force=False):
-    """What the Updates window shows. Checks GitHub when asked to, or once a day
+    """What the Updates window shows. Checks GitHub when asked to, or every hour
     when automatic checks are on; otherwise answers from the last check."""
     with _lock:
         s = _load_state(base_dir)
         auto = s.get("auto", True)
-        stale = time.time() - float(s.get("checked_at_ts") or 0) > CHECK_EVERY
+        stale = time.time() - float(s.get("checked_at_ts") or 0) > (RETRY_AFTER if s.get("error") else CHECK_EVERY)
         last = s.get("last") or {}
         if last.get("current") != current:          # updated (or rolled back) since: that answer is old
             stale = True

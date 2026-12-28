@@ -561,13 +561,18 @@ function toast(msg, bad) {
 }
 // ── Passing notes ───────────────────────────────────────────────────────────
 // A small line over the chat that goes away by itself after 15 seconds (it waits while the mouse
-// or keyboard is on it): a newer version of the model in use, a seasonal theme, and the way back
-// from one. At most one a day, and each on three days at most; × ends that one for good.
+// or keyboard is on it): an update of this app, a newer version of the model in use, a seasonal
+// theme, and the way back from one. At most one a day, and each on three days at most; × ends that
+// one for good. An update doesn't wait for the next day when another note was shown today. A note
+// counts as shown once it was up for the 15 seconds with this window in front, or was clicked:
+// it holds while you are in another window, and one you never saw comes back.
 const NUDGE_MS = 15000, NUDGE_DAYS = 3;
 let nudgeLog = { last: '', seen: {} };
 try { nudgeLog = Object.assign(nudgeLog, JSON.parse(localStorage.getItem('flinchbot.nudges'))); } catch (e) {}
 function nudges() {
   const list = [], n = status && status.newer_model;
+  if (update && update.newer) list.push({ key: 'update:' + update.latest, urgent: true, link: 'Upgrade', go: () => openUpdates(),
+    text: `Version ${update.latest} of this app is available. You have ${update.current}.` });
   if (window.Themes && Themes.suggest) for (const t of Themes.suggest(new Date())) {
     const wear = () => { nudgeLog.seen[t.key] = NUDGE_DAYS; Themes.apply(t.id, null); };
     if (t.back) list.push({ key: t.key, text: `${t.from} is over. Back to your ${t.name} theme?`, link: 'Switch back', go: wear });
@@ -579,25 +584,32 @@ function nudges() {
 }
 function showNudge() {
   const el = $('nudge'), today = new Date().toDateString();
-  if (!el.hidden || document.hidden || !$('overlay').hidden || nudgeLog.last === today) return;
-  const n = nudges().find(x => (nudgeLog.seen[x.key] || 0) < NUDGE_DAYS);
+  if (!el.hidden || document.hidden || !document.hasFocus() || !$('overlay').hidden) return;
+  const n = nudges().find(x => (nudgeLog.seen[x.key] || 0) < NUDGE_DAYS && (x.urgent ? nudgeLog.urgent : nudgeLog.last) !== today);
   if (!n) return;
   const store = () => {
     nudgeLog.seen = Object.fromEntries(Object.entries(nudgeLog.seen).slice(-30));     // old ones never come back
     try { localStorage.setItem('flinchbot.nudges', JSON.stringify(nudgeLog)); } catch (e) {}
   };
-  nudgeLog.last = today; nudgeLog.seen[n.key] = (nudgeLog.seen[n.key] || 0) + 1; store();
+  const count = () => {
+    nudgeLog.last = today; if (n.urgent) nudgeLog.urgent = today;
+    nudgeLog.seen[n.key] = (nudgeLog.seen[n.key] || 0) + 1; store();
+  };
   const hide = () => { clearTimeout(showNudge.timer); el.hidden = true; };
   const wait = () => { clearTimeout(showNudge.timer); el.classList.remove('out'); };
   const run = () => {
     wait();
-    if (!el.hidden) showNudge.timer = setTimeout(() => { el.classList.add('out'); showNudge.timer = setTimeout(hide, 400); }, NUDGE_MS);
+    if (!el.hidden && document.hasFocus()) showNudge.timer = setTimeout(() => {
+      if (!$('overlay').hidden) return hide();                  // it was behind a window of the app: not seen
+      count(); el.classList.add('out'); showNudge.timer = setTimeout(hide, 400);
+    }, NUDGE_MS);
   };
   el.onmouseenter = wait; el.onmouseleave = run;
+  window.onblur = wait; window.onfocus = () => el.hidden ? showNudge() : run();
   el.replaceChildren(h('span', {}, n.text),
-    h('button', { class: 'link', onfocus: wait, onblur: run, onclick: () => { hide(); n.go(); store(); } }, n.link),
+    h('button', { class: 'link', onfocus: wait, onblur: run, onclick: () => { hide(); count(); n.go(); store(); } }, n.link),
     h('button', { title: "Don't mention this again", 'aria-label': "Don't mention this again",
-      onfocus: wait, onblur: run, onclick: () => { nudgeLog.seen[n.key] = NUDGE_DAYS; store(); hide(); } }, '×'));
+      onfocus: wait, onblur: run, onclick: () => { hide(); count(); nudgeLog.seen[n.key] = NUDGE_DAYS; store(); } }, '×'));
   el.hidden = false; run();
 }
 function showBanner(msg, actions) {
@@ -2766,15 +2778,17 @@ async function openUsage() {
 }
 
 // ── updates from GitHub ────────────────────────────────────────────────────
+let update = null;          // the last answer about updates; also read by nudges()
 function renderUpdateBtn(u) {
   const b = $('updateBtn'); if (!u) return;
+  update = u;
   b.hidden = !u.newer;
   if (u.newer) {
     b.textContent = `⬆ Update to v${u.latest}`;
     b.title = `Version ${u.latest} of this app is on GitHub (you have ${u.current}). Click to see what’s new.`;
   }
 }
-async function checkUpdates() { try { renderUpdateBtn(await api('GET', '/api/update')); } catch {} }
+async function checkUpdates() { try { renderUpdateBtn(await api('GET', '/api/update')); showNudge(); } catch {} }
 
 async function openUpdates(force = false) {
   busyModal('Updates', force ? 'Asking GitHub for the newest version…' : 'Loading…');
@@ -2806,7 +2820,7 @@ async function openUpdates(force = false) {
       h('div', { style: 'flex:1' }, tok.wrap), saveTok)) : null;
 
   const auto = h('input', { type: 'checkbox', checked: u.auto || null });
-  auto.addEventListener('change', () => api('POST', '/api/update/settings', { auto: auto.checked }).then(() => toast(auto.checked ? 'Daily check on.' : 'Daily check off.'), e => toast(e.message, true)));
+  auto.addEventListener('change', () => api('POST', '/api/update/settings', { auto: auto.checked }).then(() => toast(auto.checked ? 'Automatic check on.' : 'Automatic check off.'), e => toast(e.message, true)));
   const install = u.newer && !u.git_checkout ? needsNet(h('button', { class: 'btn primary' }, `Install v${u.latest} and restart`)) : null;
   if (install) install.addEventListener('click', () => installUpdate(u));
   const backups = u.backups.length && !u.git_checkout ? h('div', { style: 'margin:10px 0' },
@@ -2818,7 +2832,7 @@ async function openUpdates(force = false) {
     head, notes, tokenBox,
     u.git_checkout ? h('div', { class: 'note warn' }, 'This app folder is a git checkout, so it isn’t overwritten. Run ', h('code', {}, 'git pull'), ' in the folder, then restart the app.') : null,
     u.token_source && !u.token_saved ? h('div', { class: 'muted', style: 'font-size:0.75rem;margin-bottom:8px' }, `GitHub sign-in: ${u.token_source}.`) : null,
-    h('label', { class: 'kit-opt' }, auto, ' Check for a new version once a day'),
+    h('label', { class: 'kit-opt' }, auto, ' Check for a new version every hour'),
     backups,
     h('div', { class: 'actions' }, h('span', { class: 'left' }, needsNet(h('button', { class: 'btn', onclick: () => openUpdates(true) }, '↻ Check now'))),
       h('button', { class: 'btn', onclick: closeModal }, 'Close'), install));
@@ -3098,7 +3112,7 @@ async function init() {
 init();
 setInterval(() => { if (!document.hidden) refreshStatus(); }, 30000);
 setInterval(() => { if (!document.hidden && status && status.connected) refreshNetwork(); }, 60000);
-setInterval(checkUpdates, 6 * 3600 * 1000);
+setInterval(checkUpdates, 10 * 60 * 1000);          // answered from the last check; the app asks GitHub once an hour
 </script>
 </body>
 </html>

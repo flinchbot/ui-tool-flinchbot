@@ -3904,17 +3904,39 @@ class UpdaterTests(unittest.TestCase):
         g = self.gh()
         updater.status("2.7.0", self.app, force=True)
         n = len(g.seen)
-        updater.status("2.7.0", self.app)                       # within a day: answered from the last check
+        updater.status("2.7.0", self.app)                       # within the hour: answered from the last check
         self.assertEqual(len(g.seen), n)
         updater.set_auto(self.app, False)
         path = os.path.join(self.app, "data", "updates", "state.json")
         with open(path, encoding="utf-8") as f:
             st = json.load(f)
-        st["checked_at_ts"] = 0                                 # a day has passed
+        st["checked_at_ts"] = 0                                 # long ago
         with open(path, "w", encoding="utf-8") as f:
             json.dump(st, f)
         self.assertTrue(updater.status("2.7.0", self.app)["newer"])     # still shows the last answer ...
         self.assertEqual(len(g.seen), n)                                # ... without asking GitHub
+
+    def test_asks_github_hourly_and_sooner_after_a_failed_check(self):
+        now, asked, down = [1_000_000.0], [], [False]
+
+        def check(current):
+            asked.append(now[0])
+            if down[0]:
+                raise updater.UpdateError("Couldn't reach GitHub", "net")
+            return {"latest": "2.8.0", "newer": True, "notes": []}
+
+        def asks_after(minutes):
+            now[0] += minutes * 60
+            n = len(asked)
+            st = updater.status("2.7.0", self.app)
+            self.assertTrue(st["newer"])                 # a failed check doesn't hide what is known
+            return len(asked) > n
+        with mock.patch.object(updater, "check", check), mock.patch.object(updater.time, "time", lambda: now[0]):
+            self.assertEqual([asks_after(m) for m in (0, 59, 2)], [True, False, True])
+            down[0] = True
+            self.assertEqual([asks_after(m) for m in (61, 9, 2)], [True, False, True])
+            down[0] = False
+            self.assertEqual([asks_after(m) for m in (11, 11)], [True, False])
 
     def test_private_repo_needs_a_token_and_it_stays_on_the_api_host(self):
         g = self.gh(require_token="good")
