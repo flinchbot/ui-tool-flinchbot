@@ -59,7 +59,7 @@ from unifi_client import summarize_event                               # noqa: E
 from urllib.parse import parse_qs                                      # noqa: E402
 import urllib.request                                                  # noqa: E402
 
-APP_VERSION = "2.17.0"
+APP_VERSION = "2.18.0"
 APP_TOKEN = secrets.token_urlsafe(32)
 MAX_BODY = 1_000_000
 MAX_CHAT_BODY = 40_000_000     # a chat message may carry up to 5 images of 5 MB (base64 adds a third)
@@ -521,10 +521,11 @@ def r_status(_):
         "launcher": cfg.launcher(),
         "pending": agent.pending_view(),
         "model": cfg.provider_model(cfg.active_provider()),
-        "model_warning": None,
+        "model_warning": None, "newer_model": None,
     }
     try:
         out["model_warning"] = model_warning()
+        out["newer_model"] = newer_model()
     except Exception:
         pass
     if p:
@@ -674,6 +675,22 @@ def model_warning():
         when = f" and retires on {m['retires_at']}" if m.get("retires_at") else ""
         return f"{m['name']} is deprecated{when}. Pick a newer model in Settings."
     return None
+
+
+def newer_model():
+    """A newer version of the model in use, for the page's passing nudge: {"id", "name", "current"} or None.
+    Only within the same line (Sonnet 5.5 -> Sonnet 5.6): a new Fable is no news to a Sonnet user.
+    Claude only: its Models API names the line and lists newest first. OpenAI's version groups mix
+    tiers, so "newer" there isn't "the same model, improved"."""
+    if cfg.active_provider() != "anthropic":
+        return None
+    models = cached_models() or []
+    current = cfg.provider_model("anthropic")
+    at = next((i for i, m in enumerate(models) if m["id"] == current), None)
+    if at is None or not models[at].get("line") or models[at]["lifecycle"] != "active":
+        return None                          # missing or deprecated: model_warning() already says so
+    new = next((m for m in models[:at] if m.get("line") == models[at]["line"] and m["lifecycle"] == "active"), None)
+    return {"id": new["id"], "name": new["name"], "current": models[at]["name"]} if new else None
 
 
 def r_models(_):

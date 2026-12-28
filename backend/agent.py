@@ -15,6 +15,7 @@ Safety model
 
 import base64
 import binascii
+import hashlib
 import json
 import os
 import re
@@ -23,7 +24,7 @@ import time
 import uuid
 from datetime import datetime
 
-from providers import PROVIDERS, get_provider, provider_error_message
+from providers import PROVIDERS, get_provider, provider_error_message, without_thinking
 
 import detective
 import nmap_scan
@@ -757,6 +758,7 @@ class Agent:
             if self._notes:
                 text = "\n".join(f"[App note: {n}]" for n in self._notes) + "\n\n" + text
                 self._notes = []
+            text = self._time_note() + "\n\n" + text
             results = []
             if self.pending:   # user moved on without approving
                 results = self.pending["results"] + [
@@ -902,7 +904,7 @@ class Agent:
             self._op = self._op_context()
             notes = "".join(f"[App note: {n}]\n" for n in self._notes)
             self._notes = []
-            self._append_user(text=notes + (
+            self._append_user(text=self._time_note() + "\n" + notes + (
                 f"[App note: The user wants a second opinion on the last answer. It was written by another AI, "
                 f"{who}, not by you. Check it against the data gathered in this conversation, and call tools if "
                 f"you need more or fresher data. Say plainly what it got right and what it got wrong or missed, "
@@ -1204,14 +1206,19 @@ class Agent:
         return {"id": w["id"], "tool": w["name"], "label": _LABELS.get(w["name"], w["name"]),
                 "target": target, "details": _mask_for_display(inp)}
 
+    @staticmethod
+    def _time_note():
+        return f"[App note: it is now {datetime.now().strftime('%A %d %B %Y, %H:%M')}.]"
+
     def _system_prompt(self):
+        # Nothing that changes with time belongs here: Claude's earlier thinking is only valid
+        # behind the same prompt (see providers.py). The time goes with each message: _time_note().
         ctx = self._get_context()
-        now = datetime.now()     # hour granularity only: the prompt is a cached prefix (see providers.py)
         return f"""You are flinchbot, a senior network engineer with live tool access to a Ubiquiti UniFi
 network. In this app you are called flinchbot; if asked which AI model powers you, answer honestly.
 
 Current connection: "{ctx.get('name')}" - {ctx.get('console')}, site "{ctx.get('site')}".
-Today is {now.strftime('%A %d %B %Y')}; it is between {now.strftime('%H:00')} and {(now.hour + 1) % 24:02d}:00 (the user's local time).
+The date and time (the user's local time) come in an [App note] with each message; the latest one counts.
 
 How to work
 - Call tools to get live data; never guess numbers. Call only what the question needs.
@@ -1281,7 +1288,13 @@ signal, high retries, outdated firmware, security gaps), use short sections and 
                         if self.history[i]["role"] == "user" and not self.history[i].get("results")), None)
             if cut is None:
                 break
-            self.history = self.history[cut:]
+            # The turns that stay lost what came before them, so their thinking is no longer valid.
+            self.history = [without_thinking(e) for e in self.history[cut:]]
+
+    def _drop_stale_thinking(self, prefix):
+        """The system prompt or tools changed since a turn was written (e.g. the first document was
+        added to the knowledge library): that turn's thinking would be refused, so remove it."""
+        self.history = [e if e.get("prefix") == prefix else without_thinking(e) for e in self.history]
 
     def _run(self, settings, provider, kind="chat", strict=False):
         """strict: another AI is ready to take over, so an empty answer or a run of tool calls the
@@ -1296,8 +1309,11 @@ signal, high retries, outdated firmware, security gaps), use short sections and 
             if self._stop.is_set():
                 raise _Stopped()
             self._trim(settings)
+            system, tools = self._system_prompt(), self._tools()
+            prefix = hashlib.sha256(json.dumps([system, tools], sort_keys=True).encode()).hexdigest()
+            self._drop_stale_thinking(prefix)
             try:
-                turn = provider.complete(provider.render(self.history), self._system_prompt(), self._tools(),
+                turn = provider.complete(provider.render(self.history), system, tools,
                                          settings["model"], max_tokens)
             except Exception:
                 if self._stop.is_set():          # stop() closed the client under the request
@@ -1307,7 +1323,8 @@ signal, high retries, outdated firmware, security gaps), use short sections and 
             if self._stop.is_set():              # the AI answered just as Stop was pressed: drop it
                 raise _Stopped()
             texts += turn.texts
-            entry = {"role": "assistant", "texts": list(turn.texts), "calls": [], "by": by, "native": turn.items}
+            entry = {"role": "assistant", "texts": list(turn.texts), "calls": [], "by": by, "native": turn.items,
+                     "prefix": prefix}
 
             if turn.truncated:
                 # Out of output budget (built-in reasoning counts toward it too).
@@ -1364,12 +1381,13 @@ signal, high retries, outdated firmware, security gaps), use short sections and 
         op = op or self._op_context()
         settings, provider = self._provider()
         tools = [t for t in self._tools() if t["name"] not in WRITE_NAMES] + [REPORT_TOOL]
+        system = self._system_prompt() + REPORT_SYSTEM_SUFFIX      # built once: it must not change between rounds
         history = []
-        request = REPORT_REQUEST + (REPORT_SSH_SUFFIX if self._get_context().get("ssh_enabled") else "")
+        request = self._time_note() + "\n\n" + REPORT_REQUEST + (REPORT_SSH_SUFFIX if self._get_context().get("ssh_enabled") else "")
         provider.append_user(history, (), request)
         nudged = False
         for _ in range(max(settings.get("max_rounds", 15), 8)):
-            turn = provider.complete(history, self._system_prompt() + REPORT_SYSTEM_SUFFIX, tools,
+            turn = provider.complete(history, system, tools,
                                      settings["model"], settings.get("max_tokens", 16000))
             self._usage(settings, turn, "report")
             if turn.truncated:

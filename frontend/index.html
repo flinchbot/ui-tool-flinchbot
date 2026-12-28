@@ -390,6 +390,14 @@
            padding:10px 16px; border-radius:8px; font-size:0.8125rem; z-index:60; max-width:90vw; }
   .toast.bad { border-color:color-mix(in srgb,var(--warn) 50%,transparent); color:color-mix(in srgb,var(--warn) 30%,var(--text)); }
   .toast[hidden] { display:none; }
+  .nudge-row { position:relative; height:0; flex:none; }       /* floats over the messages, moves nothing */
+  .nudge { position:absolute; top:10px; right:16px; display:flex; align-items:center; gap:10px; background:var(--surface2); color:var(--muted);
+           border:1px solid var(--border); padding:8px 8px 8px 14px; border-radius:8px; font-size:0.8125rem; z-index:5; max-width:calc(100% - 32px);
+           transition:opacity .4s; }
+  .nudge.out { opacity:0; }
+  .nudge[hidden] { display:none; }
+  .nudge button { background:none; border:0; padding:2px 4px; font:inherit; color:var(--muted); cursor:pointer; }
+  .nudge button.link { color:var(--accent); text-decoration:underline; white-space:nowrap; }
   @media (max-width:820px) { main { grid-template-columns:1fr; } aside { display:none; } .logo h1 { display:none; } }
 </style>
 <link rel="stylesheet" href="/static/themes.css?v=__APP_VERSION__">
@@ -474,6 +482,7 @@
           </div>
         </div>
       </div>
+      <div class="nudge-row"><div id="nudge" class="nudge" role="status" hidden></div></div>
       <div class="messages" id="messages">
         <div class="empty-state"><div class="icon">🛜</div>
           <p>Ask anything about your UniFi network. I read live data from the console and can make changes — but only after you approve them.</p></div>
@@ -550,6 +559,47 @@ function toast(msg, bad) {
   const t = $('toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, bad ? 6000 : 3000);
 }
+// ── Passing notes ───────────────────────────────────────────────────────────
+// A small line over the chat that goes away by itself after 15 seconds (it waits while the mouse
+// or keyboard is on it): a newer version of the model in use, a seasonal theme, and the way back
+// from one. At most one a day, and each on three days at most; × ends that one for good.
+const NUDGE_MS = 15000, NUDGE_DAYS = 3;
+let nudgeLog = { last: '', seen: {} };
+try { nudgeLog = Object.assign(nudgeLog, JSON.parse(localStorage.getItem('flinchbot.nudges'))); } catch (e) {}
+function nudges() {
+  const list = [], n = status && status.newer_model;
+  if (window.Themes && Themes.suggest) for (const t of Themes.suggest(new Date())) {
+    const wear = () => { nudgeLog.seen[t.key] = NUDGE_DAYS; Themes.apply(t.id, null); };
+    if (t.back) list.push({ key: t.key, text: `${t.from} is over. Back to your ${t.name} theme?`, link: 'Switch back', go: wear });
+    else list.push({ key: t.key, link: 'Try the theme', go: wear,
+      text: t.days > 1 ? `${t.name} is in ${t.days} days.` : t.days === 1 ? `${t.name} is tomorrow.` : t.days === 0 ? `${t.name} is today.` : `${t.name} is on.` });
+  }
+  if (n) list.push({ key: 'model:' + n.id, text: `${n.name} is available. You're on ${n.current}.`, link: 'Change model', go: () => openSettings(false, 'model') });
+  return list;
+}
+function showNudge() {
+  const el = $('nudge'), today = new Date().toDateString();
+  if (!el.hidden || document.hidden || !$('overlay').hidden || nudgeLog.last === today) return;
+  const n = nudges().find(x => (nudgeLog.seen[x.key] || 0) < NUDGE_DAYS);
+  if (!n) return;
+  const store = () => {
+    nudgeLog.seen = Object.fromEntries(Object.entries(nudgeLog.seen).slice(-30));     // old ones never come back
+    try { localStorage.setItem('flinchbot.nudges', JSON.stringify(nudgeLog)); } catch (e) {}
+  };
+  nudgeLog.last = today; nudgeLog.seen[n.key] = (nudgeLog.seen[n.key] || 0) + 1; store();
+  const hide = () => { clearTimeout(showNudge.timer); el.hidden = true; };
+  const wait = () => { clearTimeout(showNudge.timer); el.classList.remove('out'); };
+  const run = () => {
+    wait();
+    if (!el.hidden) showNudge.timer = setTimeout(() => { el.classList.add('out'); showNudge.timer = setTimeout(hide, 400); }, NUDGE_MS);
+  };
+  el.onmouseenter = wait; el.onmouseleave = run;
+  el.replaceChildren(h('span', {}, n.text),
+    h('button', { class: 'link', onfocus: wait, onblur: run, onclick: () => { hide(); n.go(); store(); } }, n.link),
+    h('button', { title: "Don't mention this again", 'aria-label': "Don't mention this again",
+      onfocus: wait, onblur: run, onclick: () => { nudgeLog.seen[n.key] = NUDGE_DAYS; store(); hide(); } }, '×'));
+  el.hidden = false; run();
+}
 function showBanner(msg, actions) {
   $('bannerMsg').textContent = msg; $('bannerActions').replaceChildren(...(actions || [])); $('banner').hidden = false;
 }
@@ -619,6 +669,7 @@ async function refreshStatus() {
     showBanner(fileStoreWarning(), []);
   } else hideBanner();
   applyNetGates();
+  showNudge();
   return status;
 }
 
@@ -1395,6 +1446,7 @@ async function openSettings(wizard, tab) {
     if (tab === 'knowledge') show('knowledge');
   }
   choose(provider);
+  if (tab === 'model') { const m = sections[provider].model; m.scrollIntoView({ block: 'center' }); m.focus(); }
 }
 
 // ── Connections ─────────────────────────────────────────────────────────────
@@ -2933,6 +2985,8 @@ function openThemes() {
     });
     return card;
   });
+  const firstSeasonal = Themes.list.findIndex(t => t.seasonal);
+  cards.splice(firstSeasonal, 0, h('div', { class: 'theme-sec' }, 'Seasonal. A small note suggests each one in the week before, and the way back two days after.'));
   const grid = h('div', { class: 'theme-grid' }, ...cards);
   const modes = { auto: `Auto (match ${status && status.platform === 'mac' ? 'macOS' : status && status.platform === 'windows' ? 'Windows' : 'system'})`, light: '☀ Light', dark: '☾ Dark' };
   const modeBtns = Object.entries(modes).map(([k, label]) => {

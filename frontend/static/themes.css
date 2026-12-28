@@ -653,6 +653,294 @@ html[data-theme="jabra"] #fx { background:
       bottom / 100% 5px no-repeat,
     var(--bg); }
 
+/* ======================================================================
+   13. SEASONAL — Lunar New Year, Valentine's Day, St. Patrick's Day, Holi, Eid,
+   Easter, July 4th, Halloween, Diwali, Hanukkah, Christmas and New Year's Eve
+   (Oktoberfest is no. 11). Shared: a patterned strip
+   under the header (--strip) and small icons at the names in the chat.
+   When each one is suggested is in themes.js.
+   ====================================================================== */
+:is(html[data-theme="lunar"],html[data-theme="stpatrick"],html[data-theme="holi"],html[data-theme="eid"],html[data-theme="halloween"],html[data-theme="diwali"],html[data-theme="christmas"],html[data-theme="newyear"],html[data-theme="valentine"],html[data-theme="easter"],html[data-theme="july4"],html[data-theme="hanukkah"]) {
+  --fs:16px; --chat-bg:transparent; --chat-max:820px; }
+:is(html[data-theme="lunar"],html[data-theme="stpatrick"],html[data-theme="holi"],html[data-theme="eid"],html[data-theme="halloween"],html[data-theme="diwali"],html[data-theme="christmas"],html[data-theme="newyear"],html[data-theme="valentine"],html[data-theme="easter"],html[data-theme="july4"],html[data-theme="hanukkah"]) .app > header {
+  border-bottom:0; padding-bottom:22px; }
+:is(html[data-theme="lunar"],html[data-theme="stpatrick"],html[data-theme="holi"],html[data-theme="eid"],html[data-theme="halloween"],html[data-theme="diwali"],html[data-theme="christmas"],html[data-theme="newyear"],html[data-theme="valentine"],html[data-theme="easter"],html[data-theme="july4"],html[data-theme="hanukkah"]) .app > header::after {
+  content:""; position:absolute; left:0; right:0; bottom:0; height:10px; background:var(--strip); }
+:is(html[data-theme="lunar"],html[data-theme="stpatrick"],html[data-theme="holi"],html[data-theme="eid"],html[data-theme="halloween"],html[data-theme="diwali"],html[data-theme="christmas"],html[data-theme="newyear"],html[data-theme="valentine"],html[data-theme="easter"],html[data-theme="july4"],html[data-theme="hanukkah"]) .logo h1 { font-size:1.6rem; font-weight:700; letter-spacing:0; }
+:is(html[data-theme="lunar"],html[data-theme="stpatrick"],html[data-theme="holi"],html[data-theme="eid"],html[data-theme="halloween"],html[data-theme="diwali"],html[data-theme="christmas"],html[data-theme="newyear"],html[data-theme="valentine"],html[data-theme="easter"],html[data-theme="july4"],html[data-theme="hanukkah"]) :is(.chat-toolbar,.modal) h2 { font-size:1.4rem; font-weight:700; letter-spacing:0; }
+:is(html[data-theme="lunar"],html[data-theme="stpatrick"],html[data-theme="holi"],html[data-theme="eid"],html[data-theme="halloween"],html[data-theme="diwali"],html[data-theme="christmas"],html[data-theme="newyear"],html[data-theme="valentine"],html[data-theme="easter"],html[data-theme="july4"],html[data-theme="hanukkah"]) .sidebar-section h3 {
+  font-family:var(--font-ui); font-size:.82rem; font-weight:700; letter-spacing:.04em; text-transform:none; color:var(--accent2); }
+:is(html[data-theme="lunar"],html[data-theme="stpatrick"],html[data-theme="holi"],html[data-theme="eid"],html[data-theme="halloween"],html[data-theme="diwali"],html[data-theme="christmas"],html[data-theme="newyear"],html[data-theme="valentine"],html[data-theme="easter"],html[data-theme="july4"],html[data-theme="hanukkah"]) .stat-val { font-family:var(--font-ui); font-weight:700; }
+
+/* Lunar New Year: lacquer red, gold, paper lanterns */
+[data-theme="lunar"] { --font-ui:'Mulish',system-ui,sans-serif; --font-head:'Marcellus','Mulish',serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:6px; --radius-lg:12px; --bubble-radius:12px; --pill:99px;
+  --strip:repeating-linear-gradient(90deg,#c8102e 0 18px,#e8b647 18px 21px,#c8102e 21px 24px,#e8b647 24px 27px); }
+[data-theme="lunar"][data-mode="light"] {
+  --bg:#fdf5ec; --surface:rgba(255,252,247,.95); --surface2:#fffcf7; --border:#ecd3bd;
+  --accent:#b80f2a; --accent2:#86590a; --warn:#b4480a; --ok:#2f7a3d; --danger:#a3123a; --medium:#806000;
+  --text:#33130f; --muted:#7d564c; --bot:#b80f2a; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#cf1b36,#a50d25); --overlay:rgba(70,15,10,.38); --shadow:0 18px 50px rgba(140,30,20,.18); }
+[data-theme="lunar"][data-mode="dark"] {
+  --bg:#230609; --surface:rgba(56,11,16,.93); --surface2:#410e14; --border:#6d2028;
+  --accent:#f0c054; --accent2:#ffa48c; --warn:#ffab61; --ok:#93d68a; --danger:#ff8f9a; --medium:#ffd772;
+  --text:#fdebd9; --muted:#d3a296; --bot:#f0c054; --on-accent:#2d0a08;
+  --grad:linear-gradient(135deg,#f6d27a,#dda62f); --overlay:rgba(18,2,4,.74); }
+html[data-theme="lunar"] #fx { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' fill='none' stroke='%23d29a35' stroke-opacity='.13'%3E%3Cpath d='M0 40a40 40 0 0 1 80 0M10 40a30 30 0 0 1 60 0M20 40a20 20 0 0 1 40 0M30 40a10 10 0 0 1 20 0M-40 20a40 40 0 0 1 80 0M40 20a40 40 0 0 1 80 0'/%3E%3C/svg%3E") 0 0 / 80px 40px,
+  var(--bg); }
+html[data-theme="lunar"] .msg.assistant .msg-name::before { content:"🏮 "; }
+html[data-theme="lunar"] .msg.user .msg-name::before { content:"🧧 "; }
+
+/* St. Patrick's Day: shamrock green, Celtic lettering, a little gold */
+[data-theme="stpatrick"] { --font-ui:'Alegreya Sans',system-ui,sans-serif; --font-head:'Uncial Antiqua','Alegreya Sans',serif; --font-mono:'Courier Prime','Courier New',monospace;
+  --radius:10px; --radius-lg:16px; --bubble-radius:14px; --pill:99px;
+  --strip:linear-gradient(90deg,#169b62 0 33.3%,#fff 33.3% 66.6%,#ff883e 66.6%); }
+[data-theme="stpatrick"][data-mode="light"] {
+  --bg:#f1f8f0; --surface:rgba(253,255,252,.95); --surface2:#fdfffc; --border:#c5dfc5;
+  --accent:#0c7040; --accent2:#855c0c; --warn:#b4480a; --ok:#0c7040; --danger:#b3261e; --medium:#7a6000;
+  --text:#112a1b; --muted:#4b6a55; --bot:#0c7040; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#0f8049,#0a6338); --overlay:rgba(10,45,25,.38); --shadow:0 18px 50px rgba(15,80,45,.16); }
+[data-theme="stpatrick"][data-mode="dark"] {
+  --bg:#06180f; --surface:rgba(11,36,23,.93); --surface2:#0f2c1d; --border:#22563a;
+  --accent:#4fd68c; --accent2:#f0c763; --warn:#ffab61; --ok:#4fd68c; --danger:#ff8a80; --medium:#ffd772;
+  --text:#e8f6ea; --muted:#94bba0; --bot:#f0c763; --on-accent:#05200f;
+  --grad:linear-gradient(135deg,#66e29f,#2fb56c); --overlay:rgba(2,12,7,.74); }
+html[data-theme="stpatrick"] { --fs:17px; }
+html[data-theme="stpatrick"] .chat-toolbar h2 { font-size:1.15rem; }
+html[data-theme="stpatrick"] #fx { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='%23219a5c' fill-opacity='.1'%3E%3Cg id='s'%3E%3Ccircle cx='30' cy='22' r='8'/%3E%3Ccircle cx='21' cy='35' r='8'/%3E%3Ccircle cx='39' cy='35' r='8'/%3E%3Cpath d='M29 30h2l3 20h-3z'/%3E%3C/g%3E%3Cuse href='%23s' transform='translate(60 58) rotate(14 30 30)'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 120px,
+  var(--bg); }
+html[data-theme="stpatrick"] .msg.assistant .msg-name::before { content:"☘️ "; }
+html[data-theme="stpatrick"] .msg.user .msg-name::before { content:"🎩 "; }
+
+/* Holi: clouds of coloured powder */
+[data-theme="holi"] { --font-ui:'Baloo 2',system-ui,sans-serif; --font-head:'Baloo 2',system-ui,sans-serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:14px; --radius-lg:22px; --bubble-radius:20px; --pill:99px;
+  --strip:linear-gradient(90deg,#ff2e88,#ff8a00,#ffd400,#2ecc71,#00a8e8,#8e44ec,#ff2e88); }
+[data-theme="holi"][data-mode="light"] {
+  --bg:#fffafc; --surface:rgba(255,255,255,.9); --surface2:#ffffff; --border:#f0d6e6;
+  --accent:#c0126a; --accent2:#6b35c9; --warn:#b4480a; --ok:#197a45; --danger:#b3261e; --medium:#7f6000;
+  --text:#2b1730; --muted:#705a78; --bot:#6b35c9; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#d41876,#7a3bd6); --overlay:rgba(60,20,70,.36); --shadow:0 18px 50px rgba(140,40,120,.16); }
+[data-theme="holi"][data-mode="dark"] {
+  --bg:#170d20; --surface:rgba(36,21,49,.9); --surface2:#2c1a3c; --border:#4c3062;
+  --accent:#ff85bd; --accent2:#6ddcff; --warn:#ffab61; --ok:#7be0a0; --danger:#ff8a80; --medium:#ffe066;
+  --text:#fbeffa; --muted:#bda5c9; --bot:#ffe066; --on-accent:#2b0a22;
+  --grad:linear-gradient(135deg,#ff85bd,#ffb35c); --overlay:rgba(10,4,16,.72); }
+html[data-theme="holi"] #fx { background:
+  radial-gradient(circle at 12% 18%,rgba(255,46,136,.2),transparent 26%),
+  radial-gradient(circle at 85% 12%,rgba(255,196,0,.2),transparent 28%),
+  radial-gradient(circle at 72% 78%,rgba(0,168,232,.18),transparent 30%),
+  radial-gradient(circle at 25% 88%,rgba(46,204,113,.17),transparent 26%),
+  radial-gradient(circle at 50% 45%,rgba(142,68,236,.12),transparent 30%),
+  var(--bg); }
+html[data-theme="holi"] .msg.assistant .msg-name::before { content:"🎨 "; }
+html[data-theme="holi"] .msg.user .msg-name::before { content:"💦 "; }
+
+/* Eid al-Fitr: crescent night, lanterns, eight-pointed stars */
+[data-theme="eid"] { --font-ui:'Tajawal',system-ui,sans-serif; --font-head:'El Messiri','Tajawal',serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:8px; --radius-lg:18px; --bubble-radius:16px; --pill:99px;
+  --strip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Crect width='20' height='10' fill='%230f766e'/%3E%3Cpath d='M10 0l2 3h3v4h-3l-2 3-2-3H5V3h3z' fill='%23e3bd62'/%3E%3C/svg%3E") 0 0 / 20px 10px; }
+[data-theme="eid"][data-mode="light"] {
+  --bg:#f5f8f5; --surface:rgba(255,255,253,.95); --surface2:#fffffd; --border:#cfdfd9;
+  --accent:#0d6b64; --accent2:#83600f; --warn:#b4480a; --ok:#2f7a3d; --danger:#b3261e; --medium:#7a6000;
+  --text:#132b2d; --muted:#506b6a; --bot:#83600f; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#107b72,#0b5b55); --overlay:rgba(10,45,45,.38); --shadow:0 18px 50px rgba(15,80,75,.15); }
+[data-theme="eid"][data-mode="dark"] {
+  --bg:#0a1430; --surface:rgba(18,31,66,.92); --surface2:#17274f; --border:#31457a;
+  --accent:#ecc86f; --accent2:#7fdccb; --warn:#ffab61; --ok:#8fdc9b; --danger:#ff8f8a; --medium:#ffd772;
+  --text:#f1f1e6; --muted:#a4b2d4; --bot:#ecc86f; --on-accent:#1d1a0c;
+  --grad:linear-gradient(135deg,#f4d98f,#d6a743); --overlay:rgba(4,8,22,.74); }
+html[data-theme="eid"] #fx { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23b99034' stroke-opacity='.13'%3E%3Cpath d='M20 20h32v32H20z'/%3E%3Cpath d='M36 13.4L58.6 36 36 58.6 13.4 36z'/%3E%3Cpath d='M36 0v13.4M36 58.6V72M0 36h13.4M58.6 36H72'/%3E%3C/svg%3E") 0 0 / 72px 72px,
+  var(--bg); }
+html[data-theme="eid"][data-mode="dark"] #fx::after { content:""; position:absolute; bottom:190px; right:70px; width:90px; height:90px; border-radius:50%;
+  box-shadow:-18px 10px 0 0 rgba(236,200,111,.24); }
+html[data-theme="eid"] .msg.assistant .msg-name::before { content:"🌙 "; }
+html[data-theme="eid"] .msg.user .msg-name::before { content:"✨ "; }
+
+/* Halloween: pumpkin orange, midnight purple, fog */
+[data-theme="halloween"] { --font-ui:'Barlow',system-ui,sans-serif; --font-head:'Creepster','Barlow',sans-serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:6px; --radius-lg:10px; --bubble-radius:12px; --pill:99px;
+  --strip:repeating-linear-gradient(135deg,#f2761b 0 14px,#1c1024 14px 28px); }
+[data-theme="halloween"][data-mode="light"] {
+  --bg:#fbf3e8; --surface:rgba(255,251,245,.95); --surface2:#fffbf5; --border:#ead3b8;
+  --accent:#a8440a; --accent2:#6a2f97; --warn:#a33f00; --ok:#3d7420; --danger:#b3261e; --medium:#7f6000;
+  --text:#271530; --muted:#6c5870; --bot:#6a2f97; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#bd4f0e,#983a06); --overlay:rgba(45,20,55,.42); --shadow:0 18px 50px rgba(80,35,60,.18); }
+[data-theme="halloween"][data-mode="dark"] {
+  --bg:#110a18; --surface:rgba(29,17,40,.92); --surface2:#251633; --border:#46295c;
+  --accent:#ff9236; --accent2:#bb8cf5; --warn:#ffc24d; --ok:#9be15d; --danger:#ff7d7d; --medium:#ffd45e;
+  --text:#f3e9f5; --muted:#ab98b8; --bot:#9be15d; --on-accent:#220f02;
+  --grad:linear-gradient(135deg,#ffa552,#f2761b); --overlay:rgba(6,2,10,.76); }
+html[data-theme="halloween"] .logo h1, html[data-theme="halloween"] :is(.chat-toolbar,.modal) h2 { font-weight:400; letter-spacing:.04em; }
+html[data-theme="halloween"] .logo h1 { font-size:1.9rem; }
+html[data-theme="halloween"] #fx { background:
+  radial-gradient(ellipse at 50% 108%,rgba(242,118,27,.2),transparent 48%),
+  radial-gradient(ellipse at 10% 100%,rgba(155,225,93,.09),transparent 38%),
+  radial-gradient(ellipse at 90% 0%,rgba(140,80,210,.18),transparent 45%),
+  var(--bg); }
+html[data-theme="halloween"] .msg.assistant .msg-name::before { content:"🎃 "; }
+html[data-theme="halloween"] .msg.user .msg-name::before { content:"👻 "; }
+
+/* Diwali: rows of oil lamps, marigold and magenta */
+[data-theme="diwali"] { --font-ui:'Mukta',system-ui,sans-serif; --font-head:'Yatra One','Mukta',serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:10px; --radius-lg:18px; --bubble-radius:16px; --pill:99px;
+  --strip:radial-gradient(circle at 10px 0,#ffb11f 0 6px,#d9246c 6px 9px,transparent 9px) 0 0 / 20px 10px,#5c1a66; }
+[data-theme="diwali"][data-mode="light"] {
+  --bg:#fff7ea; --surface:rgba(255,253,247,.95); --surface2:#fffdf7; --border:#f0d5ac;
+  --accent:#a81a5b; --accent2:#8f4d00; --warn:#b0440a; --ok:#2f7a3d; --danger:#b3261e; --medium:#7f6000;
+  --text:#331428; --muted:#775868; --bot:#8f4d00; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#c4226c,#8f1550); --overlay:rgba(65,15,45,.38); --shadow:0 18px 50px rgba(140,50,60,.17); }
+[data-theme="diwali"][data-mode="dark"] {
+  --bg:#190a25; --surface:rgba(41,18,56,.92); --surface2:#331846; --border:#5a2f70;
+  --accent:#ffbd45; --accent2:#ff8fbf; --warn:#ff9f5c; --ok:#8fdc9b; --danger:#ff8f8a; --medium:#ffe066;
+  --text:#fdeedd; --muted:#c3a3c4; --bot:#ffbd45; --on-accent:#2a1202;
+  --grad:linear-gradient(135deg,#ffd06f,#f59a1c); --overlay:rgba(11,3,18,.74); }
+html[data-theme="diwali"] #fx { background:
+  radial-gradient(ellipse 60px 90px at 50% 100%,rgba(255,177,31,.3),transparent) 0 100% / 140px 130px repeat-x,
+  radial-gradient(ellipse at 50% 110%,rgba(255,140,30,.16),transparent 55%),
+  var(--bg); }
+html[data-theme="diwali"] .msg.assistant .msg-name::before { content:"🪔 "; }
+html[data-theme="diwali"] .msg.user .msg-name::before { content:"🎆 "; }
+
+/* Christmas: pine green, berry red, falling snow */
+[data-theme="christmas"] { --font-ui:'Nunito',system-ui,sans-serif; --font-head:'Mountains of Christmas','Nunito',serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:12px; --radius-lg:18px; --bubble-radius:16px; --pill:99px;
+  --strip:repeating-linear-gradient(135deg,#c8202f 0 12px,#fff 12px 24px); }
+[data-theme="christmas"][data-mode="light"] {
+  --bg:#eef5f4; --surface:rgba(255,255,255,.94); --surface2:#ffffff; --border:#cbdcd8;
+  --accent:#b31d2b; --accent2:#17663f; --warn:#b4480a; --ok:#17663f; --danger:#a3123a; --medium:#7a6000;
+  --text:#17292a; --muted:#526a69; --bot:#17663f; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#ca2b39,#a01724); --overlay:rgba(15,45,40,.4); --shadow:0 18px 50px rgba(25,70,60,.17); --snow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='%23a3c2c9' fill-opacity='1'%3E%3Ccircle cx='87' cy='43' r='2'/%3E%3Ccircle cx='171' cy='17' r='1'/%3E%3Ccircle cx='215' cy='142' r='1'/%3E%3Ccircle cx='98' cy='154' r='1'/%3E%3Ccircle cx='134' cy='59' r='1'/%3E%3Ccircle cx='27' cy='116' r='2'/%3E%3Ccircle cx='22' cy='66' r='1'/%3E%3Ccircle cx='146' cy='113' r='1'/%3E%3Ccircle cx='166' cy='165' r='2.6'/%3E%3Ccircle cx='20' cy='152' r='2.6'/%3E%3Ccircle cx='106' cy='17' r='1.3'/%3E%3Ccircle cx='224' cy='39' r='1.6'/%3E%3Ccircle cx='151' cy='83' r='2.6'/%3E%3Ccircle cx='213' cy='179' r='1.3'/%3E%3Ccircle cx='53' cy='100' r='1'/%3E%3Ccircle cx='145' cy='187' r='1'/%3E%3Ccircle cx='163' cy='57' r='2'/%3E%3Ccircle cx='179' cy='141' r='2'/%3E%3Ccircle cx='203' cy='85' r='2'/%3E%3Ccircle cx='97' cy='81' r='1.3'/%3E%3Ccircle cx='183' cy='204' r='1.3'/%3E%3Ccircle cx='131' cy='229' r='1.6'/%3E%3Ccircle cx='23' cy='35' r='2.6'/%3E%3Ccircle cx='229' cy='214' r='1.6'/%3E%3Ccircle cx='92' cy='182' r='1.6'/%3E%3Ccircle cx='74' cy='126' r='1'/%3E%3C/svg%3E"); }
+[data-theme="christmas"][data-mode="dark"] {
+  --bg:#071c18; --surface:rgba(13,42,35,.92); --surface2:#113429; --border:#265c4c;
+  --accent:#ffd27a; --accent2:#ff9c98; --warn:#ffab61; --ok:#7fdc9c; --danger:#ff8f8f; --medium:#ffe08a;
+  --text:#f2f7f1; --muted:#9dbdb1; --bot:#ff9c98; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#cf2f3d,#a81b29); --overlay:rgba(2,14,11,.74); --snow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='%23fff' fill-opacity='.5'%3E%3Ccircle cx='87' cy='43' r='2'/%3E%3Ccircle cx='171' cy='17' r='1'/%3E%3Ccircle cx='215' cy='142' r='1'/%3E%3Ccircle cx='98' cy='154' r='1'/%3E%3Ccircle cx='134' cy='59' r='1'/%3E%3Ccircle cx='27' cy='116' r='2'/%3E%3Ccircle cx='22' cy='66' r='1'/%3E%3Ccircle cx='146' cy='113' r='1'/%3E%3Ccircle cx='166' cy='165' r='2.6'/%3E%3Ccircle cx='20' cy='152' r='2.6'/%3E%3Ccircle cx='106' cy='17' r='1.3'/%3E%3Ccircle cx='224' cy='39' r='1.6'/%3E%3Ccircle cx='151' cy='83' r='2.6'/%3E%3Ccircle cx='213' cy='179' r='1.3'/%3E%3Ccircle cx='53' cy='100' r='1'/%3E%3Ccircle cx='145' cy='187' r='1'/%3E%3Ccircle cx='163' cy='57' r='2'/%3E%3Ccircle cx='179' cy='141' r='2'/%3E%3Ccircle cx='203' cy='85' r='2'/%3E%3Ccircle cx='97' cy='81' r='1.3'/%3E%3Ccircle cx='183' cy='204' r='1.3'/%3E%3Ccircle cx='131' cy='229' r='1.6'/%3E%3Ccircle cx='23' cy='35' r='2.6'/%3E%3Ccircle cx='229' cy='214' r='1.6'/%3E%3Ccircle cx='92' cy='182' r='1.6'/%3E%3Ccircle cx='74' cy='126' r='1'/%3E%3C/svg%3E"); }
+html[data-theme="christmas"] .logo h1 { font-size:1.95rem; }
+html[data-theme="christmas"] :is(.chat-toolbar,.modal) h2 { font-size:1.6rem; }
+html[data-theme="christmas"] #fx { background:var(--bg); overflow:hidden; }
+html[data-theme="christmas"] #fx::after { content:""; position:absolute; inset:-240px 0 0; animation:xmas-snow 24s linear infinite; background:var(--snow) 0 0 / 240px 240px; }
+@keyframes xmas-snow { to { transform:translateY(240px); } }       /* one tile down, so it loops without a jump */
+html[data-theme="christmas"] .msg.assistant .msg-name::before { content:"🎄 "; }
+html[data-theme="christmas"] .msg.user .msg-name::before { content:"🎁 "; }
+
+/* New Year's Eve: midnight, champagne gold, fireworks */
+[data-theme="newyear"] { --font-ui:'Josefin Sans',system-ui,sans-serif; --font-head:'Limelight','Josefin Sans',serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:4px; --radius-lg:8px; --bubble-radius:10px; --pill:99px;
+  --strip:repeating-linear-gradient(90deg,#d8b04c 0 2px,transparent 2px 10px),linear-gradient(#0c1024,#0c1024); }
+[data-theme="newyear"][data-mode="light"] {
+  --bg:#faf6ec; --surface:rgba(255,254,250,.95); --surface2:#fffefa; --border:#e3d8bb;
+  --accent:#7d5c08; --accent2:#2f3f86; --warn:#b0440a; --ok:#2f7a3d; --danger:#b3261e; --medium:#7a6000;
+  --text:#1b1d33; --muted:#625f6e; --bot:#2f3f86; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#3a4c9c,#1f2a63); --overlay:rgba(20,22,50,.4); --shadow:0 18px 50px rgba(60,50,20,.16); }
+[data-theme="newyear"][data-mode="dark"] {
+  --bg:#070a18; --surface:rgba(17,22,44,.92); --surface2:#171d3a; --border:#363d68;
+  --accent:#f0cd72; --accent2:#a9b8ff; --warn:#ffab61; --ok:#8fdc9b; --danger:#ff8f8a; --medium:#ffd772;
+  --text:#f6f1e2; --muted:#a5a9c6; --bot:#f0cd72; --on-accent:#1f1704;
+  --grad:linear-gradient(135deg,#f7dd97,#d3a63c); --overlay:rgba(2,3,12,.76); }
+html[data-theme="newyear"] #fx { background:
+  repeating-conic-gradient(from 0deg at 82% 30%,rgba(224,178,70,.2) 0 1.2deg,transparent 1.2deg 15deg) 0 0 / 100% 100%,
+  repeating-conic-gradient(from 6deg at 45% 55%,rgba(130,150,255,.15) 0 1deg,transparent 1deg 18deg) 0 0 / 100% 100%,
+  var(--bg); }
+html[data-theme="newyear"] #fx::after { content:""; position:absolute; inset:0; background:
+  radial-gradient(circle at 82% 30%,transparent 0 40px,transparent 170px,var(--bg) 240px),
+  linear-gradient(transparent,transparent); -webkit-mask:radial-gradient(circle at 45% 55%,transparent 0 120px,#000 200px); mask:radial-gradient(circle at 45% 55%,transparent 0 120px,#000 200px); }
+html[data-theme="newyear"] .msg.assistant .msg-name::before { content:"🥂 "; }
+html[data-theme="newyear"] .msg.user .msg-name::before { content:"🎉 "; }
+
+/* Valentine's Day: rose and blush, hearts */
+[data-theme="valentine"] { --font-ui:'Quicksand',system-ui,sans-serif; --font-head:'Pacifico','Quicksand',cursive; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:14px; --radius-lg:22px; --bubble-radius:20px; --pill:99px;
+  --strip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Crect width='20' height='10' fill='%23c2185b'/%3E%3Cpath d='M10 9L6 5a2.2 2.2 0 0 1 4-2.4A2.2 2.2 0 0 1 14 5z' fill='%23ffd9e6'/%3E%3C/svg%3E") 0 0 / 20px 10px; }
+[data-theme="valentine"][data-mode="light"] {
+  --bg:#fff4f7; --surface:rgba(255,253,254,.95); --surface2:#fffdfe; --border:#f3cfdb;
+  --accent:#b8154f; --accent2:#7e3a8c; --warn:#b0440a; --ok:#2f7a3d; --danger:#a81616; --medium:#7f6000;
+  --text:#351322; --muted:#7a5666; --bot:#b8154f; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#d12463,#a01047); --overlay:rgba(70,15,40,.38); --shadow:0 18px 50px rgba(170,40,90,.16); }
+[data-theme="valentine"][data-mode="dark"] {
+  --bg:#1f0913; --surface:rgba(49,17,31,.92); --surface2:#3b1526; --border:#6a2b45;
+  --accent:#ff8fb3; --accent2:#e5b3ff; --warn:#ffab61; --ok:#8fdc9b; --danger:#ff8a80; --medium:#ffd772;
+  --text:#fdeaf0; --muted:#cf9fb2; --bot:#ff8fb3; --on-accent:#33071a;
+  --grad:linear-gradient(135deg,#ffa9c5,#f2648f); --overlay:rgba(15,3,9,.74); }
+html[data-theme="valentine"] :is(.logo h1,.chat-toolbar h2,.modal h2) { font-weight:400; }
+html[data-theme="valentine"] .logo h1 { font-size:1.5rem; }
+html[data-theme="valentine"] .chat-toolbar h2 { font-size:1.2rem; }
+html[data-theme="valentine"] #fx { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' fill='%23e2457c' fill-opacity='.11'%3E%3Cpath d='M40 58L22 40a10 10 0 0 1 18-11 10 10 0 0 1 18 11z'/%3E%3Cpath d='M108 118L98 108a5.600 5.600 0 0 1 10-6 5.600 5.600 0 0 1 10 6z'/%3E%3Cpath d='M112 36l-6-6a3.400 3.400 0 0 1 6-3.700 3.400 3.400 0 0 1 6 3.700z'/%3E%3Cpath d='M32 116l-8-8a4.500 4.500 0 0 1 8-5 4.500 4.500 0 0 1 8 5z'/%3E%3C/svg%3E") 0 0 / 140px 140px,
+  var(--bg); }
+html[data-theme="valentine"] .msg.assistant .msg-name::before { content:"💘 "; }
+html[data-theme="valentine"] .msg.user .msg-name::before { content:"🌹 "; }
+
+/* Easter: spring pastels, painted eggs */
+[data-theme="easter"] { --font-ui:'Quicksand',system-ui,sans-serif; --font-head:'Sniglet','Quicksand',sans-serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:16px; --radius-lg:24px; --bubble-radius:20px; --pill:99px;
+  --strip:repeating-linear-gradient(90deg,#f7b7cf 0 24px,#fbe38a 24px 48px,#b5e3b0 48px 72px,#a9d8f2 72px 96px,#cfbdf0 96px 120px); }
+[data-theme="easter"][data-mode="light"] {
+  --bg:#f8fbf1; --surface:rgba(255,255,253,.94); --surface2:#fffffd; --border:#dbe6cb;
+  --accent:#6a45a8; --accent2:#2e7446; --warn:#b0440a; --ok:#2e7446; --danger:#b3261e; --medium:#7a6000;
+  --text:#272a3a; --muted:#606a68; --bot:#2e7446; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#7d57bd,#5d3a99); --overlay:rgba(45,45,70,.36); --shadow:0 18px 50px rgba(90,100,80,.16); }
+[data-theme="easter"][data-mode="dark"] {
+  --bg:#141a22; --surface:rgba(29,38,48,.92); --surface2:#243040; --border:#3d4f60;
+  --accent:#fbe38a; --accent2:#a8e6b0; --warn:#ffb37a; --ok:#a8e6b0; --danger:#ff9a97; --medium:#fbe38a;
+  --text:#f2f5ee; --muted:#a7b5bc; --bot:#d3c0f7; --on-accent:#28220a;
+  --grad:linear-gradient(135deg,#fdeca9,#f3cf5c); --overlay:rgba(7,10,14,.72); }
+html[data-theme="easter"] .logo h1 { font-size:1.4rem; font-weight:400; }
+html[data-theme="easter"] .chat-toolbar h2 { font-size:1.15rem; font-weight:400; }
+html[data-theme="easter"] #fx { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='160' fill-opacity='.14'%3E%3Cg transform='rotate(-14 40 45)'%3E%3Cpath d='M40 20c12 0 18 18 18 28a18 18 0 0 1-36 0c0-10 6-28 18-28z' fill='%23f29abd'/%3E%3Cpath d='M23 42l6 5 6-5 5 5 6-5 5 5 6-5' fill='none' stroke='%23fff' stroke-opacity='.16' stroke-width='3'/%3E%3C/g%3E%3Cg transform='rotate(16 130 110)'%3E%3Cpath d='M130 85c12 0 18 18 18 28a18 18 0 0 1-36 0c0-10 6-28 18-28z' fill='%2385c5ea'/%3E%3Cpath d='M113 108h34M112 118h36' stroke='%23fff' stroke-opacity='.16' stroke-width='3'/%3E%3C/g%3E%3Cg fill='%2389cf86'%3E%3Ccircle cx='125' cy='32' r='4'/%3E%3Ccircle cx='134' cy='38' r='4'/%3E%3Ccircle cx='116' cy='38' r='4'/%3E%3Ccircle cx='130' cy='47' r='4'/%3E%3Ccircle cx='120' cy='47' r='4'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 180px 160px,
+  var(--bg); }
+html[data-theme="easter"] .msg.assistant .msg-name::before { content:"🐣 "; }
+html[data-theme="easter"] .msg.user .msg-name::before { content:"🌷 "; }
+
+/* July 4th: stars, stripes, a night sky */
+[data-theme="july4"] { --font-ui:'Public Sans',system-ui,sans-serif; --font-head:'Alfa Slab One','Public Sans',serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:4px; --radius-lg:8px; --bubble-radius:10px; --pill:99px;
+  --strip:linear-gradient(#b31942 0 34%,#fff 34% 67%,#0a3161 67%); }
+[data-theme="july4"][data-mode="light"] {
+  --bg:#f7f7f4; --surface:rgba(255,255,255,.95); --surface2:#ffffff; --border:#d5dae3;
+  --accent:#0a3161; --accent2:#b31942; --warn:#b0440a; --ok:#2f7a3d; --danger:#a81616; --medium:#7a6000;
+  --text:#141d2e; --muted:#56607a; --bot:#b31942; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#c02049,#9c1237); --overlay:rgba(10,25,55,.42); --shadow:0 18px 50px rgba(20,40,80,.16); }
+[data-theme="july4"][data-mode="dark"] {
+  --bg:#071326; --surface:rgba(14,31,58,.92); --surface2:#13294c; --border:#2c4a78;
+  --accent:#9cc4ff; --accent2:#ff94a8; --warn:#ffab61; --ok:#8fdc9b; --danger:#ff8a80; --medium:#ffd772;
+  --text:#f3f5fa; --muted:#a2b3d0; --bot:#ff94a8; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#c8274f,#a3173b); --overlay:rgba(2,7,18,.74); }
+html[data-theme="july4"] :is(.logo h1,.chat-toolbar h2,.modal h2) { font-weight:400; }
+html[data-theme="july4"] .logo h1 { font-size:1.4rem; }
+html[data-theme="july4"] .chat-toolbar h2 { font-size:1.15rem; }
+html[data-theme="july4"] #fx { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' fill='%236f93cc' fill-opacity='.15'%3E%3Cpath d='M25 13l3.500 8.200 8.900.8-6.700 5.900 2 8.700-7.700-4.600-7.700 4.600 2-8.700-6.700-5.900 8.900-.8zM75 63l3.500 8.200 8.900.8-6.700 5.900 2 8.700-7.700-4.600-7.700 4.600 2-8.700-6.700-5.900 8.900-.8z'/%3E%3C/svg%3E") 0 0 / 100px 100px,
+  var(--bg); }
+html[data-theme="july4"] .msg.assistant .msg-name::before { content:"🎇 "; }
+html[data-theme="july4"] .msg.user .msg-name::before { content:"🌭 "; }
+
+/* Hanukkah: deep blue, silver, candlelight */
+[data-theme="hanukkah"] { --font-ui:'Rubik',system-ui,sans-serif; --font-head:'Suez One','Rubik',serif; --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --radius:8px; --radius-lg:14px; --bubble-radius:14px; --pill:99px;
+  --strip:linear-gradient(#1f4fa3 0 2px,#eef3fb 2px 4px,#1f4fa3 4px 6px,#eef3fb 6px 8px,#1f4fa3 8px); }
+[data-theme="hanukkah"][data-mode="light"] {
+  --bg:#f3f7fc; --surface:rgba(255,255,255,.95); --surface2:#ffffff; --border:#cddaec;
+  --accent:#1b4a9c; --accent2:#7a5a10; --warn:#b0440a; --ok:#2f7a3d; --danger:#b3261e; --medium:#7a6000;
+  --text:#14233c; --muted:#546581; --bot:#1b4a9c; --on-accent:#fff;
+  --grad:linear-gradient(135deg,#2a62c0,#173f87); --overlay:rgba(15,35,70,.4); --shadow:0 18px 50px rgba(30,60,120,.16); }
+[data-theme="hanukkah"][data-mode="dark"] {
+  --bg:#08132b; --surface:rgba(16,31,62,.92); --surface2:#16294f; --border:#31507f;
+  --accent:#a9cbff; --accent2:#ffd98a; --warn:#ffab61; --ok:#8fdc9b; --danger:#ff8f8a; --medium:#ffd772;
+  --text:#f0f4fb; --muted:#a3b6d5; --bot:#ffd98a; --on-accent:#08182f;
+  --grad:linear-gradient(135deg,#c6ddff,#7fb0f5); --overlay:rgba(3,8,20,.74); }
+html[data-theme="hanukkah"] :is(.logo h1,.chat-toolbar h2,.modal h2) { font-weight:400; }
+/* the nine lights of a hanukkiah along the bottom, the middle one higher */
+html[data-theme="hanukkah"] #fx { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='130'%3E%3Cg fill='%236d9be0' fill-opacity='.3'%3E%3Cpath d='M26 60h8v55h-8zM66 60h8v55h-8zM106 60h8v55h-8zM146 60h8v55h-8zM176 42h8v73h-8zM206 60h8v55h-8zM246 60h8v55h-8zM286 60h8v55h-8zM326 60h8v55h-8zM16 115h328v6H16z'/%3E%3C/g%3E%3Cg fill='%23f5b942' fill-opacity='.55'%3E%3Cpath d='M30 38q8 12 0 19-8-7 0-19zM70 38q8 12 0 19-8-7 0-19zM110 38q8 12 0 19-8-7 0-19zM150 38q8 12 0 19-8-7 0-19zM180 20q8 12 0 19-8-7 0-19zM210 38q8 12 0 19-8-7 0-19zM250 38q8 12 0 19-8-7 0-19zM290 38q8 12 0 19-8-7 0-19zM330 38q8 12 0 19-8-7 0-19z'/%3E%3C/g%3E%3C/svg%3E") calc(50% + 150px) calc(100% - 150px) / 360px 130px no-repeat,
+  var(--bg); }
+html[data-theme="hanukkah"] .msg.assistant .msg-name::before { content:"🕎 "; }
+html[data-theme="hanukkah"] .msg.user .msg-name::before { content:"🍩 "; }
+
 /* Respect Windows' "show animations" / reduced-motion setting */
 @media (prefers-reduced-motion:reduce) {
   #fx, #fx::after, .logo-img, .logo h1::after, .empty-state p::after { animation:none !important; }
@@ -662,6 +950,7 @@ html[data-theme="jabra"] #fx { background:
    Theme picker
    ====================================================================== */
 .theme-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; margin:6px 0 16px; }
+.theme-sec { grid-column:1 / -1; font-size:.8rem; color:var(--muted); margin-top:6px; }
 .theme-card { border:2px solid var(--border); border-radius:var(--radius); padding:0; cursor:pointer; overflow:hidden; text-align:left;
   background:var(--surface); color:var(--text); font:inherit; transition:transform .15s,border-color .15s; }
 .theme-card:hover { transform:translateY(-2px); border-color:var(--accent); }

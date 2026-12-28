@@ -10,7 +10,7 @@ come from, in order:
      model_prices_and_context_window.json), fetched when you press "Update prices"
      and cached in data/prices.json. It covers both Claude and GPT models.
   3. the table below, copied from Anthropic's pricing page
-     (platform.claude.com/docs/en/about-claude/pricing) on 2026-10-27.
+     (platform.claude.com/docs/en/about-claude/pricing) on 2026-12-28.
 Taxes, discounts, batch and priority pricing are not included.
 """
 
@@ -28,16 +28,19 @@ USAGE = "usage.jsonl"            # in data/, rotated like the change log
 LITELLM_URL = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
 ANTHROPIC_PRICING_URL = "https://platform.claude.com/docs/en/about-claude/pricing"
 OPENAI_PRICING_URL = "https://openai.com/api/pricing/"
-BUILTIN_DATE = "2026-10-27"
+BUILTIN_DATE = "2026-12-28"
 _lock = threading.Lock()
 
 # $ per million tokens: input, 5-minute cache write, cache read, output.
 # (This app caches with the default 5-minute TTL.)
 BUILTIN = {
+    "claude-fable-5-2":  (8.00, 10.00, 0.20, 40.00),
+    "claude-mythos-5-2": (8.00, 10.00, 0.20, 40.00),
     "claude-fable-5-1":  (10.00, 12.50, 0.25, 50.00),
     "claude-mythos-5-1": (10.00, 12.50, 0.25, 50.00),
     "claude-fable-5":    (10.00, 12.50, 1.00, 50.00),
     "claude-mythos-5":   (10.00, 12.50, 1.00, 50.00),
+    "claude-opus-5-6":   (4.00, 5.00, 0.20, 20.00),
     "claude-opus-5-5":   (4.00, 5.00, 0.20, 20.00),
     "claude-opus-5":     (5.00, 6.25, 0.50, 25.00),
     "claude-opus-4-8":   (5.00, 6.25, 0.50, 25.00),
@@ -45,6 +48,7 @@ BUILTIN = {
     "claude-opus-4-6":   (5.00, 6.25, 0.50, 25.00),
     "claude-opus-4-5":   (5.00, 6.25, 0.50, 25.00),
     "claude-opus-4-1":   (15.00, 18.75, 1.50, 75.00),
+    "claude-sonnet-5-6": (2.00, 2.50, 0.10, 10.00),
     "claude-sonnet-5-5": (2.00, 2.50, 0.10, 10.00),
     "claude-sonnet-5":   (2.00, 2.50, 0.20, 10.00),
     "claude-sonnet-4-6": (3.00, 3.75, 0.30, 15.00),

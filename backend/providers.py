@@ -17,6 +17,13 @@ The agent works with a provider-neutral shape:
     tool calls. That is what lets a conversation move between AIs (second opinion,
     switching provider in Settings).
 
+Claude's thinking blocks (docs: "Preserved thinking"): each one is valid only behind exactly
+the system prompt, tools and messages it was written after. Claude Sonnet 5.6 / Opus 5.6 and
+later refuse the request (400) when any of that changed; older models may quietly accept it.
+So the conversation only ever grows at the end: nothing that changes with time goes in the
+system prompt, and when the agent does have to change what came before (old turns dropped,
+a tool added) it removes the older turns' thinking with without_thinking().
+
 OpenAI notes (Oct 2026): tool calling on the newest GPT models requires the
 Responses API. We call it statelessly (store=False) so OpenAI doesn't keep the
 conversation, and request reasoning.encrypted_content so the model's reasoning
@@ -76,6 +83,26 @@ def _iso(v):
     return v.isoformat() if hasattr(v, "isoformat") else str(v)
 
 
+def without_thinking(entry):
+    """A conversation-record entry without Claude's thinking blocks; its text and tool calls stay.
+    Returns a new entry (snapshots keep the old one), or the same one if there is nothing to remove."""
+    if entry.get("role") != "assistant" or (entry.get("by") or {}).get("provider") != "anthropic" \
+            or not entry.get("native"):
+        return entry
+    native = _strip_thinking(entry["native"])
+    return entry if native == entry["native"] else dict(entry, native=native)
+
+
+def _strip_thinking(messages):
+    out = []
+    for m in messages:
+        if m.get("role") == "assistant" and isinstance(m.get("content"), list):
+            blocks = [b for b in m["content"] if b.get("type") not in ("thinking", "redacted_thinking")]
+            m = dict(m, content=blocks or [{"type": "text", "text": "(no response)"}])
+        out.append(m)
+    return out
+
+
 # ── Anthropic ─────────────────────────────────────────────────────────────────
 class AnthropicProvider:
     name, label, vendor = "anthropic", "Claude", "Anthropic"
@@ -95,12 +122,23 @@ class AnthropicProvider:
         # cache_control (top-level): the tool schemas, system prompt and earlier turns are
         # identical from one round of the tool loop to the next, so they are served from
         # the prompt cache instead of being re-billed in full. The agent keeps the system
-        # prompt free of anything that changes minute to minute for the same reason.
-        resp = self.client.messages.create(
-            model=model, max_tokens=max_tokens, system=system, messages=copy.deepcopy(history),
-            cache_control={"type": "ephemeral"},
-            tools=[{"name": t["name"], "description": t["description"], "input_schema": t["input_schema"]}
-                   for t in tools])
+        # prompt free of anything that changes with time for the same reason.
+        def ask(messages):
+            return self.client.messages.create(
+                model=model, max_tokens=max_tokens, system=system, messages=messages,
+                cache_control={"type": "ephemeral"},
+                tools=[{"name": t["name"], "description": t["description"], "input_schema": t["input_schema"]}
+                       for t in tools])
+        try:
+            resp = ask(copy.deepcopy(history))
+        except Exception as e:
+            # Safety net: the agent keeps thinking blocks valid, so this shouldn't happen. If it
+            # does, answering without the earlier thinking beats a conversation that can't go on.
+            # The API has no error code for it; the docs say to match on exactly this sentence.
+            if getattr(e, "status_code", None) != 400 or "bound to a different conversation" not in str(e):
+                raise
+            print(f"  Claude refused earlier thinking blocks, asking again without them: {e}")
+            resp = ask(_strip_thinking(copy.deepcopy(history)))
         blocks = []
         for b in resp.content:
             t = getattr(b, "type", None)
@@ -120,7 +158,14 @@ class AnthropicProvider:
 
     @staticmethod
     def drop_calls(items):
-        blocks = [b for b in items[0]["content"] if b.get("type") != "tool_use"] or [{"type": "text", "text": "(cut off)"}]
+        # Thinking written after a dropped call goes too: it is only valid behind that call.
+        blocks, dropped = [], False
+        for b in items[0]["content"]:
+            if b.get("type") == "tool_use":
+                dropped = True
+            elif not (dropped and b.get("type") in ("thinking", "redacted_thinking")):
+                blocks.append(b)
+        blocks = blocks or [{"type": "text", "text": "(cut off)"}]
         return [{"role": "assistant", "content": blocks}]
 
     def render(self, record):

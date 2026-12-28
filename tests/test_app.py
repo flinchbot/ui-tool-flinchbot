@@ -8,17 +8,20 @@ Run from the project folder:
     python -m unittest discover -s tests -v                     (anywhere)
 """
 
+import hashlib
 import http.client
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import types
 import unittest
+from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -97,6 +100,44 @@ def tool(id_, name, inp):
     return _Block(type="tool_use", id=id_, name=name, input=inp)
 
 
+def _no_time(v):
+    """What was sent, without the time note the app puts above each message."""
+    if isinstance(v, str):
+        return re.sub(r"^\[App note: it is now [^\]]*\]\n+", "", v)
+    if isinstance(v, list):
+        return [_no_time(x) for x in v]
+    return {k: _no_time(x) for k, x in v.items()} if isinstance(v, dict) else v
+
+
+def think():
+    return _Block(type="thinking", thinking="", signature=None)      # signed by FakeAnthropic.create()
+
+
+class PrefixMismatch(Exception):
+    status_code = 400
+
+
+def _sign(kw, before, prev):
+    """What a thinking block is bound to: system, tools, all content before it, the thinking before it."""
+    return hashlib.sha256(json.dumps([kw["system"], kw["tools"], before, prev], sort_keys=True).encode()).hexdigest()
+
+
+def _check_thinking(kw):
+    """Claude Sonnet 5.6's prefix check: refuse a thinking block if anything before it changed.
+    -> (content so far, last signature) for signing the answer."""
+    before, prev = [], None
+    for n, m in enumerate(kw["messages"]):
+        for i, b in enumerate(m["content"] if isinstance(m["content"], list) else [m["content"]]):
+            if isinstance(b, dict) and b.get("type") == "thinking":
+                if b["signature"] != _sign(kw, before, prev):
+                    raise PrefixMismatch(f"messages.{n}.content.{i}: Invalid `signature` in `thinking` block. "
+                                         "The block is bound to a different conversation.")
+                prev = b["signature"]
+            else:
+                before.append([m["role"], b])
+    return before, prev
+
+
 class FakeAnthropic:
     script = []          # list of lists of blocks, one per API call
     received = []        # messages sent on each call
@@ -123,7 +164,13 @@ class FakeAnthropic:
             FakeAnthropic.gate.wait(10)
             if FakeAnthropic.closed:
                 raise RuntimeError("Cannot send a request, as the client has been closed.")
+        before, prev = _check_thinking(kw)
         blocks = FakeAnthropic.script.pop(0)
+        for b in blocks:
+            if b.type == "thinking":
+                b.signature = prev = _sign(kw, before, prev)
+            else:
+                before.append(["assistant", b.model_dump()])
         stop = "tool_use" if any(b.type == "tool_use" for b in blocks) else "end_turn"
         return types.SimpleNamespace(content=blocks, stop_reason=stop, usage=getattr(FakeAnthropic, "usage", None))
 
@@ -611,12 +658,12 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(r["by"], {"provider": "openai", "label": "ChatGPT", "model": "gpt-6.1-sol"})
         sent = FakeOpenAI.received[0]["input"]
         # Claude's turns are rebuilt for OpenAI: text, function call, its output, then the new question
-        self.assertEqual(sent[0], {"role": "user", "content": "hello"})
+        self.assertEqual(_no_time(sent[0]), {"role": "user", "content": "hello"})
         self.assertEqual(sent[1], {"role": "assistant", "content": "Checking."})
         self.assertEqual((sent[2]["type"], sent[2]["call_id"], sent[2]["name"]), ("function_call", "t1", "get_health"))
         self.assertEqual((sent[3]["type"], sent[3]["call_id"]), ("function_call_output", "t1"))
         self.assertEqual(sent[4], {"role": "assistant", "content": "hi from claude"})
-        self.assertEqual(sent[5], {"role": "user", "content": "hello again"})
+        self.assertEqual(_no_time(sent[5]), {"role": "user", "content": "hello again"})
         # ...and back to Claude: its own turns go back exactly as they came, ChatGPT's as plain text
         self.settings = dict(self.settings, provider="anthropic", provider_label="Claude", api_key="sk-ant-test", model="m")
         FakeAnthropic.script = [[text("back")]]
@@ -673,7 +720,7 @@ class AgentTests(unittest.TestCase):
         parts = FakeOpenAI.received[0]["input"][0]["content"]
         self.assertEqual(parts[0]["type"], "input_image")
         self.assertTrue(parts[0]["image_url"].startswith("data:image/jpeg;base64,/9j/"))
-        self.assertEqual(parts[1], {"type": "input_text", "text": "[Attached image: cam.jpg]\n\nwhat is this"})
+        self.assertEqual(_no_time(parts[1]), {"type": "input_text", "text": "[Attached image: cam.jpg]\n\nwhat is this"})
         # Trimming counts an image as a fixed small size, not its bytes, so one screenshot
         # doesn't evict the rest of the conversation.
         self.assertLess(agent_mod.IMAGE_CHARS * 2, agent_mod.MAX_HISTORY_CHARS)
@@ -731,12 +778,77 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(r["reply"], "Done - it is rebooting.")
         self.assertEqual(self.devmgr_calls(), [{"cmd": "restart", "mac": "aa:bb:cc:00:00:02"}])
 
-    def test_prompt_is_cached_and_stable_within_the_hour(self):
+    def _thinking_sent(self, n=-1):
+        return sum(b.get("type") == "thinking" for m in FakeAnthropic.received[n]["messages"] for b in m["content"])
+
+    def _at(self, *when):
+        """Set the agent's clock."""
+        real = agent_mod.datetime
+        self.addCleanup(setattr, agent_mod, "datetime", real)
+        agent_mod.datetime = types.SimpleNamespace(now=lambda: __import__("datetime").datetime(*when))
+
+    def test_thinking_stays_valid_when_the_hour_changes(self):
+        FakeAnthropic.script = [[think(), tool("t1", "get_health", {})], [think(), text("Fine.")],
+                                [think(), text("Still fine.")]]
+        self._at(2026, 12, 28, 23, 59)
+        self.agent.chat("health?")
+        self._at(2026, 12, 29, 0, 1)
+        self.assertEqual(self.agent.chat("and now?")["reply"], "Still fine.")
+        self.assertEqual(len(FakeAnthropic.received), 3)                    # nothing refused, nothing sent twice
+        self.assertEqual(self._thinking_sent(), 2)                          # and the reasoning was kept
+        self.assertIn("29 December 2026, 00:01", FakeAnthropic.received[-1]["messages"][-1]["content"][-1]["text"])
+
+    def test_report_prompt_stays_the_same_when_the_hour_changes(self):
+        real = self.agent._execute
+        def slow(*a, **kw):
+            self._at(2026, 12, 29, 0, 1)
+            return real(*a, **kw)
+        self.agent._execute = slow
+        self._at(2026, 12, 28, 23, 59)
+        FakeAnthropic.script = [[think(), tool("t1", "get_health", {})],
+                                [tool("t2", "submit_report", {"summary": "ok", "items": []})]]
+        self.assertEqual(self.agent.generate_report()["summary"], "ok")
+        self.assertEqual((len(FakeAnthropic.received), self._thinking_sent()), (2, 1))
+
+    def test_thinking_is_dropped_when_a_tool_appears(self):
+        FakeAnthropic.script = [[think(), text("one")], [think(), text("two")], [text("three")]]
+        self.agent.chat("a")
+        self.agent._knowledge = types.SimpleNamespace(has_docs=lambda: True)   # first document added
+        self.agent.chat("b")
+        self.assertEqual(self._thinking_sent(), 0)
+        self.agent.chat("c")
+        self.assertEqual((len(FakeAnthropic.received), self._thinking_sent()), (3, 1))   # new thinking is kept
+
+    def test_thinking_is_dropped_when_old_turns_are_trimmed(self):
+        FakeAnthropic.script = [[think(), text("x" * 3000)], [think(), text("two")], [text("three")]]
+        self.agent.chat("a")
+        self.agent.chat("b")
+        self.settings["history_chars"] = 2000
+        self.assertEqual(self.agent.chat("c")["reply"], "three")
+        self.assertEqual((len(FakeAnthropic.received), self._thinking_sent()), (3, 0))
+        self.assertNotIn("xxx", json.dumps(FakeAnthropic.received[-1]["messages"]))
+
+    def test_cut_off_call_takes_the_thinking_after_it_along(self):
+        items = [{"role": "assistant", "content": [
+            {"type": "thinking", "signature": "1"}, {"type": "text", "text": "a"}, {"type": "tool_use", "id": "t"},
+            {"type": "thinking", "signature": "2"}, {"type": "tool_use", "id": "u"}]}]
+        kept = providers.AnthropicProvider.drop_calls(items)[0]["content"]
+        self.assertEqual([b.get("signature") or b["type"] for b in kept], ["1", "text"])
+
+    def test_refused_thinking_is_retried_once_without_it(self):
+        FakeAnthropic.script = [[think(), text("one")], [text("two")]]
+        self.agent.chat("a")
+        self.agent.history[-1]["native"][0]["content"][0]["signature"] = "bad"
+        self.assertEqual(self.agent.chat("b")["reply"], "two")
+        self.assertEqual((len(FakeAnthropic.received), self._thinking_sent()), (3, 0))
+
+    def test_prompt_is_cached_and_has_no_time_in_it(self):
         FakeAnthropic.script = [[text("hi")]]
         self.agent.chat("hello")
         kw = FakeAnthropic.received[0]
         self.assertEqual(kw["cache_control"], {"type": "ephemeral"})
-        self.assertRegex(kw["system"], r"between \d\d:00 and \d\d:00")       # no minute-level timestamp
+        self.assertNotRegex(kw["system"], r"\d\d:\d\d|\b20\d\d\b")           # the time goes with the message
+        self.assertRegex(kw["messages"][0]["content"][0]["text"], r"^\[App note: it is now .*\d\d:\d\d\.\]")
 
     def test_path_params_are_validated_before_anything_runs(self):
         FakeAnthropic.script = [
@@ -916,7 +1028,7 @@ class AgentTests(unittest.TestCase):
         FakeAnthropic.script = [[text("Noted.")]]
         self.agent.chat("thanks")
         last_user = FakeAnthropic.received[-1]["messages"][-1]["content"][-1]["text"]
-        self.assertTrue(last_user.startswith("[App note: The user pressed Undo"))
+        self.assertTrue(_no_time(last_user).startswith("[App note: The user pressed Undo"))
         self.assertTrue(last_user.endswith("thanks"))
 
     def test_undo_refuses_to_overwrite_a_newer_change_unless_forced(self):
@@ -1308,7 +1420,7 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(all(a != b for a, b in zip(roles, roles[1:])), roles)     # strictly alternating
         last = msgs[-1]["content"]
         self.assertEqual(last[0]["type"], "tool_result")                           # results first
-        self.assertEqual(last[-1], {"type": "text", "text": "actually never mind"})
+        self.assertEqual(_no_time(last[-1]), {"type": "text", "text": "actually never mind"})
 
     def test_output_limit_never_runs_a_cut_off_tool_call(self):
         FakeAnthropic.script = [[text("Looking"), tool("t1", "restart_device", {"mac": "aa"})]]
@@ -1386,7 +1498,7 @@ class AgentTests(unittest.TestCase):
         first, second = fake.requests
         self.assertEqual(first["messages"][0]["role"], "system")
         self.assertIn("flinchbot", first["messages"][0]["content"])
-        self.assertEqual(first["messages"][1], {"role": "user", "content": "how is the wan?"})
+        self.assertEqual(_no_time(first["messages"][1]), {"role": "user", "content": "how is the wan?"})
         self.assertIn("get_health", {t["function"]["name"] for t in first["tools"]})
         self.assertEqual(first["max_tokens"], 4096)
         self.assertEqual(second["messages"][2]["tool_calls"][0]["function"]["name"], "get_health")
@@ -1457,7 +1569,7 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(r["fell_back"][0]["label"], "Local AI")
         self.assertIn("Can't reach the local AI", r["fell_back"][0]["reason"])
         self.assertEqual([e["role"] for e in self.agent.history], ["user", "assistant"])   # no trace of the failure
-        self.assertEqual(FakeAnthropic.received[0]["messages"], [{"role": "user", "content": [{"type": "text", "text": "how is the wan?"}]}])
+        self.assertEqual(_no_time(FakeAnthropic.received[0]["messages"]), [{"role": "user", "content": [{"type": "text", "text": "how is the wan?"}]}])
 
     def test_fallback_asks_first_when_told_to(self):
         fake = FakeLocalAI()
@@ -1527,7 +1639,7 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(r["second_opinion"])
         self.assertEqual((r["by"]["provider"], r["checked"]["label"], r["checked"]["model"]), ("openai", "Claude", "m"))
         sent = FakeOpenAI.received[0]["input"]
-        self.assertEqual(sent[0], {"role": "user", "content": "any bad clients?"})
+        self.assertEqual(_no_time(sent[0]), {"role": "user", "content": "any bad clients?"})
         self.assertEqual(sent[1]["type"], "function_call")                     # Claude's tool call and its data...
         self.assertEqual(sent[2]["type"], "function_call_output")
         self.assertEqual(sent[3], {"role": "assistant", "content": "All 3 clients are fine."})   # ...and its answer
@@ -1747,7 +1859,7 @@ class KnowledgeTests(unittest.TestCase):
             r = a.chat("my smart plugs keep dropping")
         self.assertEqual(r["knowledge"][0], "band-steering.md")
         sent = fake.requests[-1]["messages"][-1]["content"]
-        self.assertTrue(sent.startswith("my smart plugs keep dropping\n\n[App note: the app searched"))
+        self.assertTrue(_no_time(sent).startswith("my smart plugs keep dropping\n\n[App note: the app searched"))
         self.assertIn("<knowledge_passages>\n[1] band-steering.md › Wi-Fi › Band steering (Your own document)", sent)
         self.assertIn("Turn it off for smart plugs", sent)
         settings["kb_first"] = False                                          # off: the model decides itself
@@ -2818,6 +2930,40 @@ import scorecard                    # noqa: E402
 from rollback import is_secret_key  # noqa: E402
 
 
+class NewerModelTests(unittest.TestCase):
+    LIST = [("claude-fable-5-3", "fable"), ("claude-sonnet-5-6", "sonnet"), ("claude-opus-5-5", "opus"),
+            ("claude-sonnet-5-5", "sonnet"), ("claude-sonnet-5", "sonnet"), ("claude-fable-5-2", "fable")]
+
+    def nudge(self, current, models=None, provider="anthropic"):
+        rows = [{"id": i, "name": i, "line": line, "lifecycle": (rest or ["active"])[0]}
+                for i, line, *rest in (models or self.LIST)]
+        with mock.patch.object(srv, "cached_models", lambda: rows), \
+                mock.patch.object(cfg, "active_provider", lambda: provider), \
+                mock.patch.object(cfg, "provider_model", lambda p: current):
+            return (srv.newer_model() or {}).get("id")
+
+    def test_only_a_newer_model_of_the_same_line(self):
+        self.assertEqual(self.nudge("claude-sonnet-5-5"), "claude-sonnet-5-6")
+        self.assertEqual(self.nudge("claude-sonnet-5"), "claude-sonnet-5-6")       # the newest, not the next
+        self.assertEqual(self.nudge("claude-fable-5-2"), "claude-fable-5-3")
+        self.assertIsNone(self.nudge("claude-sonnet-5-6"))                         # a new Fable is not news here
+        self.assertIsNone(self.nudge("claude-opus-5-5"))
+
+    def test_no_nudge_when_it_makes_no_sense(self):
+        self.assertIsNone(self.nudge("claude-gone"))
+        self.assertIsNone(self.nudge("b", [("a", "x", "deprecated"), ("b", "x")]))       # never towards a retiring one
+        self.assertIsNone(self.nudge("b", [("a", "x"), ("b", "x", "deprecated")]))       # the banner covers this
+        self.assertIsNone(self.nudge("b", [("a", None), ("b", None)]))
+        self.assertIsNone(self.nudge("claude-sonnet-5-5", provider="openai"))
+
+
+class SeasonalThemeTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_suggested_in_season_and_back_after_it(self):
+        r = subprocess.run(["node", os.path.join(HERE, "themes_check.js")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "ok"), r.stderr)
+
+
 class SecretFieldTests(unittest.TestCase):
     def test_secret_names(self):
         for k in ("x_passphrase", "wireguard_client_configuration_file", "private_preshared_keys", "x_mgmt_key",
@@ -3214,6 +3360,10 @@ class PricingTests(unittest.TestCase):
         self.assertEqual(pricing.cost("claude-sonnet-5-5", u)[0], 12.0)
         self.assertEqual(pricing.cost("claude-sonnet-5-5-20261001", u)[0], 12.0)          # dated snapshot
         self.assertEqual(pricing.cost("claude-sonnet-5-5", {"cache_read": 1_000_000})[0], 0.10)
+        full = {k: 1_000_000 for k in ("input", "cache_write", "cache_read", "output")}
+        self.assertEqual(pricing.cost("claude-sonnet-5-6", full)[0], 14.6)
+        self.assertEqual(pricing.cost("claude-opus-5-6", full)[0], 29.2)
+        self.assertEqual(pricing.cost("claude-fable-5-2", full)[0], 58.2)
         self.assertEqual(pricing.cost("claude-haiku-5-5", {"input": 50_000})[0], 0.005)
         self.assertEqual(pricing.cost("claude-haiku-5-5", {"input": 200_000})[0], 0.1)    # long-prompt rate
         self.assertEqual(pricing.cost("gpt-unknown", u), (None, None))
