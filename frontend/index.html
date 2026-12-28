@@ -201,7 +201,7 @@
   .field .fb-row input[type=checkbox] { width:auto; padding:0; margin:0; }
   .fb-n { font-family:var(--font-ui); }
   .fb-note { color:var(--medium); }
-  .so-row { position:relative; display:flex; align-items:center; gap:10px; margin-top:6px; font-size:0.6875rem; color:var(--muted); }
+  .so-row { position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; margin-top:6px; font-size:0.6875rem; color:var(--muted); }
   .so-row .by { font-family:var(--font-mono); opacity:.8; }
   .so-btn { background:none; border:1px solid var(--border); border-radius:var(--pill); color:var(--muted); padding:2px 10px; font-size:0.6875rem; cursor:pointer; }
   .so-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
@@ -810,11 +810,18 @@ function scrollDown() { const m = $('messages'); m.scrollTop = m.scrollHeight; }
 // Everything shown in the chat, kept for Export (what you saw, in order).
 let transcript = [];
 
+// The small line under a message: which AI wrote it (answers), and when.
+function msgStamp(by, at = new Date()) {
+  return h('div', { class: 'so-row' }, h('span', { class: 'by' },
+    by ? h('span', { title: 'The AI that wrote this answer' }, `${by.label} · ${by.model} · `) : null,
+    h('time', { datetime: at.toISOString(), title: at.toLocaleString() }, fmtTime(at))));
+}
 function addMessage(role, text, opts = {}) {
+  const at = new Date();
   clearEmpty();
   const files = opts.files || [];
   const recorded = files.length ? `${text}\n\n📎 Attached: ${files.map(f => `${f.name} (${fmtSize(f.size)})`).join(', ')}` : text;
-  if (!opts.noRecord) transcript.push({ kind: opts.error ? 'error' : role, text: recorded, at: new Date(), ai: aiName(),
+  if (!opts.noRecord) transcript.push({ kind: opts.error ? 'error' : role, text: recorded, at, ai: aiName(),
     by: opts.by || null, second: !!opts.second,
     images: files.filter(f => f.image).map(f => ({ name: f.name, src: `data:${f.media_type};base64,${f.image}` })) });
   const bubble = h('div', { class: 'msg-bubble' });
@@ -826,7 +833,7 @@ function addMessage(role, text, opts = {}) {
   const div = h('div', { class: `msg ${role}` + (opts.error ? ' error' : '') },
     h('div', { class: 'msg-avatar' }, role === 'user' ? '👤' : (opts.error ? '⚠️' : botAvatar())),
     h('div', { class: 'msg-body' }, h('div', { class: 'msg-name' }, role === 'user' ? 'You' : (opts.error ? 'Error'
-      : opts.second && opts.by ? `${BOT_NAME} · second opinion from ${opts.by.label}` : BOT_NAME)), bubble));
+      : opts.second && opts.by ? `${BOT_NAME} · second opinion from ${opts.by.label}` : BOT_NAME)), bubble, msgStamp(opts.by, at)));
   $('messages').append(div); scrollDown(); return div;
 }
 
@@ -841,7 +848,7 @@ function addAnswerFooter(el, by) {
   if (!el || !by) return;
   const others = ((status && status.ai_ready) || []).filter(a => !(a.id === by.provider && a.model === by.model));
   const usable = others.filter(a => !(isOffline() && isCloudAI(a.id)));
-  const row = h('div', { class: 'so-row' }, h('span', { class: 'by', title: 'The AI that wrote this answer' }, `${by.label} · ${by.model}`));
+  const row = el.querySelector('.so-row');
   const btn = h('button', { class: 'so-btn', type: 'button',
     title: usable.length ? 'Ask another AI to check this answer. It sees the whole conversation, including your network data.'
          : others.length ? `${OFFLINE_NOTE}. Claude and ChatGPT need the internet.`
@@ -861,7 +868,6 @@ function addAnswerFooter(el, by) {
     })));
   });
   row.append(btn);
-  el.querySelector('.msg-body').append(row);
 }
 async function askSecondOpinion(a) {
   if (busy) return;
@@ -884,7 +890,7 @@ function addApproval(pending) {
     h('div', { class: 'row' }, approve, deny), decided);
   const proposal = pending[0] && pending[0].proposal;
   const wrap = h('div', { class: 'msg assistant approval-card', 'data-proposal': proposal || '' }, h('div', { class: 'msg-avatar' }, botAvatar()),
-    h('div', { class: 'msg-body' }, h('div', { class: 'msg-name' }, `${BOT_NAME} · needs your approval`), card));
+    h('div', { class: 'msg-body' }, h('div', { class: 'msg-name' }, `${BOT_NAME} · needs your approval`), card, msgStamp()));
   const entry = { kind: 'approval', items: pending, decision: 'Waiting for approval', at: new Date() };
   transcript.push(entry);
   // Another tab (or a newer answer) replaced or answered this action: the card can't approve it any more.
@@ -966,7 +972,7 @@ function addFallbackOffer(o) {
     h('div', { class: 'muted', style: 'font-size:0.8125rem' }, `${o.label} (${o.model}) would get the whole conversation, including the network data gathered so far.`),
     row);
   const wrap = h('div', { class: 'msg assistant' }, h('div', { class: 'msg-avatar' }, botAvatar()),
-    h('div', { class: 'msg-body' }, h('div', { class: 'msg-name' }, `${BOT_NAME} · needs your OK`), card));
+    h('div', { class: 'msg-body' }, h('div', { class: 'msg-name' }, `${BOT_NAME} · needs your OK`), card, msgStamp()));
   const decide = async ok => {
     row.remove();
     if (!ok) { card.append(h('div', { class: 'decided' }, 'Not sent.')); try { await api('POST', '/api/chat/fallback', { accept: false }); } catch {} return; }
